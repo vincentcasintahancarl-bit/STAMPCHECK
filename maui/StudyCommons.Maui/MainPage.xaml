@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="StudyCommons.Maui.MainPage"
+             BackgroundColor="#FAF7F0"
+             Title="Stamp Check">
+
+    <Grid RowDefinitions="Auto,*">
+        <!-- Slim Native Toolbar -->
+        <Grid Grid.Row="0"
+              ColumnDefinitions="Auto,Auto,*,Auto,Auto"
+              Padding="10,6"
+              ColumnSpacing="8"
+              BackgroundColor="#FFFDF8">
+            <Button Grid.Column="0"
+                    Text="←"
+                    FontSize="14"
+                    Padding="10,4"
+                    MinimumHeightRequest="32"
+                    BackgroundColor="#F5F0E6"
+                    TextColor="#1C1917"
+                    CornerRadius="6"
+                    Clicked="OnBackClicked" />
+
+            <Button Grid.Column="1"
+                    Text="↻"
+                    FontSize="14"
+                    Padding="10,4"
+                    MinimumHeightRequest="32"
+                    BackgroundColor="#F5F0E6"
+                    TextColor="#1C1917"
+                    CornerRadius="6"
+                    Clicked="OnReloadClicked" />
+
+            <Label Grid.Column="2"
+                   x:Name="SourceStatusLabel"
+                   Text="Connecting to Stamp Check..."
+                   FontSize="12"
+                   TextColor="#574F45"
+                   VerticalTextAlignment="Center"
+                   LineBreakMode="TailTruncation" />
+
+            <Button Grid.Column="3"
+                    x:Name="SwitchSourceButton"
+                    Text="Cloud"
+                    FontSize="12"
+                    Padding="10,4"
+                    MinimumHeightRequest="32"
+                    BackgroundColor="#FAF3F1"
+                    TextColor="#7C1D1D"
+                    BorderColor="#E5C9C5"
+                    BorderWidth="1"
+                    CornerRadius="6"
+                    Clicked="OnSwitchSourceClicked" />
+
+            <Button Grid.Column="4"
+                    Text="Local :3000"
+                    FontSize="12"
+                    Padding="10,4"
+                    MinimumHeightRequest="32"
+                    BackgroundColor="#7C1D1D"
+                    TextColor="#FFFDF8"
+                    CornerRadius="6"
+                    Clicked="OnUseLocalDevClicked" />
+        </Grid>
+
+        <!-- StudyCommons WebView -->
+        <WebView Grid.Row="1"
+                 x:Name="AppWebView"
+                 Navigated="OnWebViewNavigated" />
+
+        <!-- Fallback Overlay when Localhost / Dist / Cloud fails to load -->
+        <Grid Grid.Row="1"
+              x:Name="FallbackOverlay"
+              IsVisible="False"
+              BackgroundColor="#FAF7F0"
+              Padding="24">
+            <VerticalStackLayout VerticalOptions="Center"
+                                 HorizontalOptions="Center"
+                                 MaximumWidthRequest="460"
+                                 Spacing="14">
+                <Label Text="STAMP CHECK · .NET MAUI SHELL"
+                       FontSize="11"
+                       FontAttributes="Bold"
+                       CharacterSpacing="1.2"
+                       TextColor="#7C1D1D" />
+
+                <Label Text="Connect to Stamp Check"
+                       FontSize="26"
+                       FontAttributes="Bold"
+                       TextColor="#1C1917" />
+
+                <Label x:Name="FallbackMessageLabel"
+                       Text="Local Vite server (http://localhost:3000) is not running and dist/ is not built yet. Start the local dev server or open the hosted Cloud app."
+                       FontSize="14"
+                       TextColor="#574F45" />
+
+                <FlexLayout Wrap="Wrap" JustifyContent="Start" AlignItems="Center">
+                    <Button Text="Open Cloud App"
+                            BackgroundColor="#7C1D1D"
+                            TextColor="#FFFDF8"
+                            CornerRadius="8"
+                            Padding="14,10"
+                            Margin="0,0,8,8"
+                            Clicked="OnOpenCloudClicked" />
+
+                    <Button Text="Retry Local :3000"
+                            BackgroundColor="#FFFDF8"
+                            TextColor="#1C1917"
+                            BorderColor="#D8CEBA"
+                            BorderWidth="1"
+                            CornerRadius="8"
+                            Padding="14,10"
+                            Margin="0,0,8,8"
+                            Clicked="OnUseLocalDevClicked" />
+
+                    <Button Text="Open in Browser"
+                            BackgroundColor="#F5F0E6"
+                            TextColor="#1C1917"
+                            BorderColor="#D8CEBA"
+                            BorderWidth="1"
+                            CornerRadius="8"
+                            Padding="14,10"
+                            Margin="0,0,0,8"
+                            Clicked="OnOpenInBrowserClicked" />
+                </FlexLayout>
+            </VerticalStackLayout>
+        </Grid>
+    </Grid>
+
+</ContentPage>

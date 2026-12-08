@@ -1,0 +1,197 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-display: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+    --font-sans: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+
+    --theme-accent: #7C1D1D;
+    --theme-accent-hover: #631616;
+    --theme-accent-active: #4D1010;
+    --theme-accent-bright: #991B1B;
+    --theme-accent-text: #7C1D1D;
+    --theme-accent-soft: #FAF3F1;
+    --theme-accent-soft-hover: #F3E5E2;
+    --theme-accent-border: #E5C9C5;
+    --theme-accent-rgb: 124, 29, 29;
+    --theme-canvas: #F6F2E9;
+
+    --theme-ink: #1C1917;
+    --theme-paper: #FFFDF8;
+    --theme-paper-muted: #F5F0E6;
+    --theme-rule: #E2D9C6;
+    --theme-brass: #8C6D3B;
+  }
+
+  .dark {
+    --theme-ink: #F7F3EA;
+    --theme-paper: #161412;
+    --theme-paper-muted: #201D1A;
+    --theme-rule: #3D362D;
+    --theme-brass: #D4B475;
+  }
+
+  html {
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: contain;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--theme-canvas);
+    color: var(--theme-ink);
+    overflow-x: clip;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  code, pre, .font-mono {
+    font-family: var(--font-mono);
+  }
+
+  @media (max-width: 639px) {
+    input:not([type='checkbox']):not([type='radio']):not([type='color']):not([type='file']),
+    select,
+    textarea {
+      font-size: 16px;
+    }
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.heritage-card {
+  background-color: var(--theme-paper);
+  border-color: var(--theme-rule);
+  box-shadow: 0 2px 10px rgba(28, 25, 23, 0.04), inset 0 0 0 1px rgba(140, 109, 59, 0.08);
+}
+
+.dark .heritage-card {
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.25), inset 0 0 0 1px rgba(212, 180, 117, 0.14);
+}
+
+.heritage-eyebrow {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--theme-brass);
+}
+
+@keyframes badge-rainbow-shift {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes badge-gold-glitter {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes glitter-twinkle {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+.owner-rainbow-badge {
+  background-image: linear-gradient(
+    115deg,
+    #ef4444,
+    #f97316,
+    #eab308,
+    #22c55e,
+    #0ea5e9,
+    #8b5cf6,
+    #ec4899,
+    #ef4444
+  );
+  background-size: 220% 220%;
+  animation: badge-rainbow-shift 6s ease infinite;
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.45);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+.teacher-gold-glitter-badge {
+  position: relative;
+  overflow: hidden;
+  background-image: linear-gradient(
+    120deg,
+    #d97706 0%,
+    #fbbf24 25%,
+    #fef08a 45%,
+    #f59e0b 65%,
+    #fde047 85%,
+    #d97706 100%
+  );
+  background-size: 220% 220%;
+  animation: badge-gold-glitter 4.5s ease-in-out infinite;
+  color: #422006;
+  border-color: #ca8a04;
+  box-shadow: 0 1px 6px rgba(245, 158, 11, 0.28);
+}
+
+.dark .teacher-gold-glitter-badge {
+  border-color: #fde047;
+  box-shadow: 0 1px 8px rgba(253, 224, 71, 0.25);
+}
+
+.teacher-glitter-spark {
+  animation: glitter-twinkle 1.8s ease-in-out infinite;
+}
+
+.teacher-glitter-spark-delay {
+  animation: glitter-twinkle 2.2s ease-in-out 0.7s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .owner-rainbow-badge,
+  .teacher-gold-glitter-badge,
+  .teacher-glitter-spark,
+  .teacher-glitter-spark-delay {
+    animation: none;
+  }
+}
+

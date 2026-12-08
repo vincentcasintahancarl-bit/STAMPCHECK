@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFrameworks>net8.0-android;net8.0-ios;net8.0-maccatalyst</TargetFrameworks>
-    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('windows'))">$(TargetFrameworks);net8.0-windows10.0.19041.0</TargetFrameworks>
+    <TargetFrameworks>net10.0-android;net10.0-ios;net10.0-maccatalyst</TargetFrameworks>
+    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('windows'))">$(TargetFrameworks);net10.0-windows10.0.19041.0</TargetFrameworks>
 
     <OutputType>Exe</OutputType>
     <RootNamespace>StudyCommons.Maui</RootNamespace>
@@ -17,11 +17,11 @@
     <ApplicationVersion>1</ApplicationVersion>
 
     <!-- Run unpackaged on Windows so F5 in Visual Studio works without MSIX signing -->
-    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsPackageType Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">None</WindowsPackageType>
 
-    <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">11.0</SupportedOSPlatformVersion>
-    <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'">13.1</SupportedOSPlatformVersion>
-    <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">21.0</SupportedOSPlatformVersion>
+    <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">15.0</SupportedOSPlatformVersion>
+    <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'">15.0</SupportedOSPlatformVersion>
+    <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">24.0</SupportedOSPlatformVersion>
     <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</SupportedOSPlatformVersion>
     <TargetPlatformMinVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</TargetPlatformMinVersion>
   </PropertyGroup>
@@ -39,13 +39,26 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
-    <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="8.0.1" />
   </ItemGroup>
 
-  <!-- Rebuild Vite dist/ when building MAUI (skipped during VS design-time builds) -->
+  <ItemGroup Condition="'$(Configuration)' == 'Debug'">
+    <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.*" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(DesignTimeBuild)' != 'true'">
+    <WebBuildInput Include="..\..\src\**" />
+    <WebBuildInput Include="..\..\public\**" />
+    <WebBuildInput Include="..\..\index.html" Condition="Exists('..\..\index.html')" />
+    <WebBuildInput Include="..\..\package.json" Condition="Exists('..\..\package.json')" />
+    <WebBuildInput Include="..\..\vite.config.ts" Condition="Exists('..\..\vite.config.ts')" />
+  </ItemGroup>
+
+  <!-- Rebuild Vite dist/ once when web inputs change (skipped during VS design-time builds) -->
   <Target Name="BuildWebBundle"
-          BeforeTargets="BeforeBuild"
-          Condition="'$(DesignTimeBuild)' != 'true' AND '$(TargetFramework)' != '' AND Exists('..\..\package.json')">
+          BeforeTargets="DispatchToInnerBuilds;ResizetizeImages;GetMauiAssetItems;_CollectMauiAssets;AssignTargetPaths;BeforeBuild"
+          Inputs="@(WebBuildInput)"
+          Outputs="..\..\dist\index.html"
+          Condition="'$(DesignTimeBuild)' != 'true' AND Exists('..\..\package.json')">
     <Exec
       Condition="$([MSBuild]::IsOSPlatform('windows'))"
       Command="where npm &gt;nul 2&gt;nul &amp;&amp; (if not exist &quot;..\..\node_modules&quot; call npm --prefix &quot;..\..&quot; install) &amp;&amp; call npm --prefix &quot;..\..&quot; run build || echo Skipping automatic web build because npm was not found on PATH."
@@ -59,7 +72,7 @@
   <!-- Refresh MauiAsset list after BuildWebBundle so newly added files in dist/ are packaged -->
   <Target Name="RefreshBundledWebAssets"
           AfterTargets="BuildWebBundle"
-          BeforeTargets="BeforeBuild;AssignTargetPaths"
+          BeforeTargets="ResizetizeImages;GetMauiAssetItems;_CollectMauiAssets;AssignTargetPaths;BeforeBuild"
           Condition="'$(DesignTimeBuild)' != 'true' AND '$(TargetFramework)' != '' AND Exists('..\..\dist\index.html')">
     <ItemGroup>
       <MauiAsset Remove="..\..\dist\**" />

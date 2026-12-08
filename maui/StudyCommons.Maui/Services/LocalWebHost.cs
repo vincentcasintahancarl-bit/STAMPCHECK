@@ -26,11 +26,16 @@ public sealed class LocalWebHost : IDisposable
         [".jpg"] = "image/jpeg",
         [".jpeg"] = "image/jpeg",
         [".webp"] = "image/webp",
+        [".avif"] = "image/avif",
         [".gif"] = "image/gif",
         [".ico"] = "image/x-icon",
         [".woff"] = "font/woff",
         [".woff2"] = "font/woff2",
         [".ttf"] = "font/ttf",
+        [".wasm"] = "application/wasm",
+        [".webmanifest"] = "application/manifest+json",
+        [".xml"] = "application/xml; charset=utf-8",
+        [".map"] = "application/json; charset=utf-8",
         [".txt"] = "text/plain; charset=utf-8",
     };
 

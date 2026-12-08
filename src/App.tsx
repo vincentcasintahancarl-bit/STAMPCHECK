@@ -68,7 +68,7 @@ const ThreadDetail = lazy(() =>
 const WelcomeView = lazy(() =>
   import('./components/WelcomeView').then((m) => ({ default: m.WelcomeView }))
 );
-import { COURSE_STRANDS, SUBJECTS } from './data/seedData';
+import { COURSE_STRANDS } from './data/seedData';
 import {
   auth,
   formatFirebaseAuthError,
@@ -146,6 +146,7 @@ import {
   UserPrivateData,
 } from './utils/firestoreSync';
 import {
+  courseToLegacySubjectId,
   createId,
   formatCourseShort,
   getActiveWarningsForMember,
@@ -161,6 +162,8 @@ import {
   loadPomodoroState,
   loadThemePreference,
   recordDailyVisit,
+  resolveCourseStrand,
+  resolveItemCourseShort,
   savePomodoroState,
   saveThemePreference,
 } from './utils/storage';
@@ -364,9 +367,6 @@ export default function App() {
   const [classHubSection, setClassHubSection] = useState<'lessons' | 'events'>(
     'lessons'
   );
-  const [selectedSubject, setSelectedSubject] = useState<SubjectId | 'all'>(
-    'all'
-  );
   const [selectedGrade, setSelectedGrade] = useState<GradeLevel | 'all'>('all');
   const [selectedCourse, setSelectedCourse] = useState<CourseStrand | 'all'>(
     'all'
@@ -384,12 +384,11 @@ export default function App() {
   const [composerState, setComposerState] = useState<{
     isOpen: boolean;
     kind: PostKind;
-    subjectId: SubjectId;
+    course?: CourseStrand | 'all';
     lessonId?: string;
   }>({
     isOpen: false,
     kind: PostKind.QUESTION,
-    subjectId: SubjectId.BIOLOGY,
   });
 
   // Theme & local timer persistence
@@ -1041,9 +1040,6 @@ export default function App() {
       if (selectedLessonId && post.lessonId !== selectedLessonId) {
         return false;
       }
-      if (selectedSubject !== 'all' && post.subjectId !== selectedSubject) {
-        return false;
-      }
       if (selectedGrade !== 'all' && post.gradeLevel !== selectedGrade) {
         return false;
       }
@@ -1080,7 +1076,6 @@ export default function App() {
 
       if (query) {
         const lesson = lessons.find((l) => l.id === post.lessonId);
-        const subject = SUBJECTS.find((s) => s.id === post.subjectId);
         const author = members.find((m) => m.id === post.authorId);
         const haystack = [
           post.title,
@@ -1091,7 +1086,7 @@ export default function App() {
           formatCourseShort(post.courseOrTrack),
           lesson?.title || '',
           lesson?.unitNumber || '',
-          subject?.name || '',
+          lesson?.courseOrTrack || '',
           author?.name || '',
           author?.courseOrTrack || '',
           formatCourseShort(author?.courseOrTrack),
@@ -1118,7 +1113,6 @@ export default function App() {
     activeTab,
     bookmarks,
     selectedLessonId,
-    selectedSubject,
     selectedGrade,
     selectedCourse,
     feedFilter,
@@ -1154,8 +1148,8 @@ export default function App() {
     courseOrTrack: string;
     club?: string;
     monitoredClub?: string;
-    focusSubject: SubjectId;
-    enrolledSubjects: SubjectId[];
+    focusSubject?: SubjectId;
+    enrolledSubjects?: SubjectId[];
     taughtSubjects?: SubjectId[];
   }): Promise<{ error?: string; pendingApproval?: boolean }> => {
     if (!firebaseUser) {
@@ -1230,16 +1224,14 @@ export default function App() {
 
   const handleOpenComposer = (
     kind: PostKind = PostKind.QUESTION,
-    subjectId?: SubjectId,
+    course?: CourseStrand | 'all',
     lessonId?: string
   ) => {
     if (isActiveUserDisabled || !ownMember) return;
     setComposerState({
       isOpen: true,
       kind,
-      subjectId:
-        subjectId ||
-        (selectedSubject !== 'all' ? selectedSubject : SubjectId.BIOLOGY),
+      course: course || (selectedCourse !== 'all' ? selectedCourse : undefined),
       lessonId: lessonId || selectedLessonId || undefined,
     });
   };
@@ -1267,8 +1259,8 @@ export default function App() {
       courseOrTrack: string;
       club?: string;
       monitoredClub?: string;
-      focusSubject: SubjectId;
-      enrolledSubjects: SubjectId[];
+      focusSubject?: SubjectId;
+      enrolledSubjects?: SubjectId[];
       taughtSubjects?: SubjectId[];
       bio: string;
     }
@@ -1867,14 +1859,18 @@ export default function App() {
 
   const handleAddPersonalNote = (
     content: string,
-    subjectId: SubjectId | 'general'
+    courseOrTrack: CourseStrand | 'general'
   ) => {
     if (!firebaseUser) return;
     const nowTs = Date.now();
     const newNote: PersonalNote = {
       id: createId('pnote'),
       content,
-      subjectId,
+      courseOrTrack,
+      subjectId:
+        courseOrTrack === 'general'
+          ? 'general'
+          : courseToLegacySubjectId(courseOrTrack),
       createdAt: nowTs,
       updatedAt: nowTs,
     };
@@ -1910,7 +1906,7 @@ export default function App() {
 
   const handleAddReminder = (
     title: string,
-    subjectId: SubjectId | 'general',
+    courseOrTrack: CourseStrand | 'general',
     dueAt: number
   ) => {
     if (!firebaseUser) return;
@@ -1918,7 +1914,11 @@ export default function App() {
     const newReminder: StudyReminder = {
       id: createId('rem'),
       title,
-      subjectId,
+      courseOrTrack,
+      subjectId:
+        courseOrTrack === 'general'
+          ? 'general'
+          : courseToLegacySubjectId(courseOrTrack),
       dueAt,
       isCompleted: false,
       createdAt: nowTs,
@@ -2406,7 +2406,6 @@ export default function App() {
             lessons={lessons}
             studyGoal={activeMemberStudyGoal}
             memberStreak={activeMemberStreak}
-            selectedSubject={selectedSubject}
             selectedGrade={selectedGrade}
             selectedCourse={selectedCourse}
             selectedLessonId={selectedLessonId}
@@ -2437,15 +2436,6 @@ export default function App() {
             onToggleReminderComplete={handleToggleReminderComplete}
             onSnoozeReminder={handleSnoozeReminder}
             onDeleteReminder={handleDeleteReminder}
-            onSelectSubject={(subject) => {
-              setSelectedSubject(subject);
-              setOpenThreadId(null);
-              setIsSettingsOpen(false);
-              setViewedProfileMemberId(null);
-              if (activeTab !== NavTab.FEED) {
-                setActiveTab(NavTab.FEED);
-              }
-            }}
             onSelectGrade={(grade) => {
               setSelectedGrade(grade);
               setOpenThreadId(null);
@@ -2500,16 +2490,6 @@ export default function App() {
                 onToggleReminderComplete={handleToggleReminderComplete}
                 onSnoozeReminder={handleSnoozeReminder}
                 onDeleteReminder={handleDeleteReminder}
-                selectedSubject={selectedSubject}
-                onSelectSubject={(subject) => {
-                  setSelectedSubject(subject);
-                  setOpenThreadId(null);
-                  setIsSettingsOpen(false);
-                  setViewedProfileMemberId(null);
-                  if (activeTab !== NavTab.FEED) {
-                    setActiveTab(NavTab.FEED);
-                  }
-                }}
                 selectedGrade={selectedGrade}
                 onSelectGrade={(grade) => {
                   setSelectedGrade(grade);
@@ -2915,13 +2895,20 @@ export default function App() {
                     setOpenEventComposerOnNavigate(false)
                   }
                   onViewLessonFeed={(lesson) => {
-                    setSelectedSubject(lesson.subjectId);
+                    const nextCourse = resolveCourseStrand(lesson.courseOrTrack);
+                    if (nextCourse) {
+                      setSelectedCourse(nextCourse);
+                    }
                     setSelectedLessonId(lesson.id);
                     setFeedFilter(FeedFilter.ALL);
                     setActiveTab(NavTab.FEED);
                   }}
                   onStartPostForLesson={(lesson, kind) =>
-                    handleOpenComposer(kind, lesson.subjectId, lesson.id)
+                    handleOpenComposer(
+                      kind,
+                      resolveCourseStrand(lesson.courseOrTrack) || 'all',
+                      lesson.id
+                    )
                   }
                   onAddLesson={handleAddLesson}
                   onAddEvent={handleAddEvent}
@@ -3023,7 +3010,6 @@ export default function App() {
                   {/* Compact Classroom Feed Header */}
                   {activeTab === NavTab.FEED &&
                     !selectedLesson &&
-                    selectedSubject === 'all' &&
                     selectedGrade === 'all' &&
                     selectedCourse === 'all' &&
                     !searchQuery &&
@@ -3041,7 +3027,7 @@ export default function App() {
                             Share notes, ask questions, learn together
                           </h1>
                           <p className="hidden sm:block mt-1 text-xs sm:text-sm text-[#574F45] dark:text-[#CEC5B6] max-w-xl">
-                            Filter by subject or post a question or study idea for your class.
+                            Filter by course or post a question or study idea for your class.
                           </p>
                         </div>
 
@@ -3078,11 +3064,10 @@ export default function App() {
                       <div>
                         <div className="text-xs text-[#6B6155] dark:text-[#B8AFA0] flex items-center gap-2">
                           <span className="font-medium text-[#1C1917] dark:text-[#F7F3EA]">
-                            {
-                              SUBJECTS.find(
-                                (s) => s.id === selectedLesson.subjectId
-                              )?.name
-                            }
+                            {resolveItemCourseShort(
+                              selectedLesson.courseOrTrack,
+                              selectedLesson.subjectId
+                            )}
                           </span>
                           <span aria-hidden="true">·</span>
                           <span>{selectedLesson.unitNumber}</span>
@@ -3265,7 +3250,6 @@ export default function App() {
                           </p>
                           <div className="mt-5 flex items-center justify-center gap-3">
                             {(searchQuery ||
-                              selectedSubject !== 'all' ||
                               selectedGrade !== 'all' ||
                               selectedCourse !== 'all' ||
                               selectedLessonId ||
@@ -3274,7 +3258,6 @@ export default function App() {
                                 type="button"
                                 onClick={() => {
                                   setSearchQuery('');
-                                  setSelectedSubject('all');
                                   setSelectedGrade('all');
                                   setSelectedCourse('all');
                                   setSelectedLessonId(null);
@@ -3390,7 +3373,7 @@ export default function App() {
       <NewPostModal
         isOpen={composerState.isOpen}
         initialKind={composerState.kind}
-        initialSubjectId={composerState.subjectId}
+        initialCourse={composerState.course}
         initialLessonId={composerState.lessonId}
         lessons={lessons}
         activeMember={activeMember}

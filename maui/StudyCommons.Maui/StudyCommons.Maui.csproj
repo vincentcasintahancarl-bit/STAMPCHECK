@@ -42,4 +42,31 @@
     <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="8.0.1" />
   </ItemGroup>
 
+  <!-- Rebuild Vite dist/ when building MAUI (skipped during VS design-time builds) -->
+  <Target Name="BuildWebBundle"
+          BeforeTargets="BeforeBuild"
+          Condition="'$(DesignTimeBuild)' != 'true' AND '$(TargetFramework)' != '' AND Exists('..\..\package.json')">
+    <Exec
+      Condition="$([MSBuild]::IsOSPlatform('windows'))"
+      Command="where npm &gt;nul 2&gt;nul &amp;&amp; (if not exist &quot;..\..\node_modules&quot; call npm --prefix &quot;..\..&quot; install) &amp;&amp; call npm --prefix &quot;..\..&quot; run build || echo Skipping automatic web build because npm was not found on PATH."
+      IgnoreExitCode="true" />
+    <Exec
+      Condition="!$([MSBuild]::IsOSPlatform('windows'))"
+      Command="command -v npm &gt;/dev/null 2&gt;&amp;1 &amp;&amp; ( [ -d &quot;../../node_modules&quot; ] || npm --prefix ../.. install ) &amp;&amp; npm --prefix ../.. run build || echo 'Skipping automatic web build because npm was not found on PATH.'"
+      IgnoreExitCode="true" />
+  </Target>
+
+  <!-- Refresh MauiAsset list after BuildWebBundle so newly added files in dist/ are packaged -->
+  <Target Name="RefreshBundledWebAssets"
+          AfterTargets="BuildWebBundle"
+          BeforeTargets="BeforeBuild;AssignTargetPaths"
+          Condition="'$(DesignTimeBuild)' != 'true' AND '$(TargetFramework)' != '' AND Exists('..\..\dist\index.html')">
+    <ItemGroup>
+      <MauiAsset Remove="..\..\dist\**" />
+      <MauiAsset
+        Include="..\..\dist\**"
+        LogicalName="wwwroot/%(RecursiveDir)%(Filename)%(Extension)" />
+    </ItemGroup>
+  </Target>
+
 </Project>
